@@ -4,7 +4,8 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
+// media_kit also exports an `AudioTrack`; hide it so ours from models/ is used.
+import 'package:media_kit/media_kit.dart' hide AudioTrack;
 import 'package:rxdart/rxdart.dart';
 
 import '../models/ab_loop_state.dart';
