@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist monochrome equalizer bars icon -->
+    <path
+        android:fillColor="#F5F5F5"
+        android:pathData="M34,46 L40,46 L40,68 L34,68 Z M46,34 L52,34 L52,74 L46,74 Z M58,40 L64,40 L64,68 L58,68 Z M70,50 L76,50 L76,68 L70,68 Z" />
+</vector>
