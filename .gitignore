@@ -1,3 +1,4 @@
+# Flutter / Dart / Android
 .DS_Store
 .dart_tool/
 .flutter-plugins
@@ -13,3 +14,21 @@
 /android/gradle/wrapper/gradle-wrapper.jar
 *.iml
 .idea/
+
+# General / Tooling
+node_modules/
+dist/
+build/
+.cache/
+.env*
+.vite/
+vite.config.*.timestamp-*
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+.claude-replay.*
+.tmp-*
+/.figma/design-context/
+/.plugins/
+/.opencode-skills/
