@@ -139,6 +139,8 @@ function CoverArt({ accent, small = false }: { accent: string; small?: boolean }
 }
 
 function App() {
+  const [activeTab, setActiveTab] = useState<"listen" | "search" | "library">("listen");
+  const [searchQuery, setSearchQuery] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [elapsed, setElapsed] = useState(83);
@@ -176,7 +178,12 @@ function App() {
     setCurrentIndex(index);
     setElapsed(0);
     setPlaying(true);
+    setActiveTab("listen");
   };
+
+  const searchResults = tracks.filter((track) =>
+    `${track.title} ${track.artist}`.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
   return (
     <main className="app-shell">
@@ -193,12 +200,25 @@ function App() {
         </div>
 
         <header className="app-bar">
-          <button className="icon-button" aria-label="Go back">
-            <Icon name="back" size={25} />
+          <button
+            className="icon-button"
+            aria-label={activeTab === "listen" ? "Collapse player" : "Open profile"}
+          >
+            {activeTab === "listen" ? (
+              <Icon name="back" size={25} />
+            ) : (
+              <span className="mini-avatar">AM</span>
+            )}
           </button>
           <div>
-            <span>Now playing</span>
-            <strong>Glasswave Selects</strong>
+            <span>{activeTab === "listen" ? "Now playing" : "Glasswave"}</span>
+            <strong>
+              {activeTab === "listen"
+                ? "Glasswave Selects"
+                : activeTab === "search"
+                  ? "Discover"
+                  : "Your Library"}
+            </strong>
           </div>
           <button className="more-button" aria-label="More options">
             <i />
@@ -207,129 +227,303 @@ function App() {
           </button>
         </header>
 
-        <div className="player-content">
-          <div className={playing ? "art-frame is-playing" : "art-frame"}>
-            <CoverArt accent={current.accent} />
-            <span className="lossless-chip">
-              <span /> Lossless
-            </span>
-          </div>
-
-          <div className="track-heading">
-            <div>
-              <h1>{current.title}</h1>
-              <p className="artist">{current.artist} · Night Drive Radio</p>
+        {activeTab === "listen" && (
+          <div className="player-content">
+            <div className={playing ? "art-frame is-playing" : "art-frame"}>
+              <CoverArt accent={current.accent} />
+              <span className="lossless-chip">
+                <span /> Lossless
+              </span>
             </div>
-            <button
-              className={liked ? "icon-button like-button active" : "icon-button like-button"}
-              onClick={() => setLiked(!liked)}
-              aria-label={liked ? "Remove from favorites" : "Add to favorites"}
-            >
-              <Icon name="heart" size={24} />
-            </button>
-          </div>
 
-          <div className="timeline">
-            <input
-              aria-label="Track progress"
-              type="range"
-              min="0"
-              max={current.duration}
-              value={elapsed}
-              onChange={(event) => setElapsed(Number(event.target.value))}
-              style={{ "--range-progress": `${progress}%` } as React.CSSProperties}
-            />
-            <div className="time-labels">
-              <span>{formatTime(elapsed)}</span>
-              <span>{formatTime(current.duration)}</span>
-            </div>
-          </div>
-
-          <div className="transport">
-            <button
-              className={shuffle ? "icon-button active" : "icon-button"}
-              onClick={() => setShuffle(!shuffle)}
-              aria-label="Toggle shuffle"
-            >
-              <Icon name="shuffle" size={21} />
-            </button>
-            <button
-              className="icon-button skip"
-              onClick={() => changeTrack(-1)}
-              aria-label="Previous track"
-            >
-              <Icon name="skipBack" size={29} />
-            </button>
-            <button
-              className="play-button"
-              onClick={() => setPlaying(!playing)}
-              aria-label={playing ? "Pause" : "Play"}
-            >
-              <Icon name={playing ? "pause" : "play"} size={30} />
-            </button>
-            <button
-              className="icon-button skip"
-              onClick={() => changeTrack(1)}
-              aria-label="Next track"
-            >
-              <Icon name="skipForward" size={29} />
-            </button>
-            <button
-              className={repeat ? "icon-button active" : "icon-button"}
-              onClick={() => setRepeat(!repeat)}
-              aria-label="Toggle repeat"
-            >
-              <Icon name="repeat" size={21} />
-            </button>
-          </div>
-
-          <button
-            className="queue-peek"
-            onClick={() => setQueueOpen(!queueOpen)}
-            aria-expanded={queueOpen}
-          >
-            <span className="queue-art-stack">
-              <CoverArt accent={tracks[(currentIndex + 1) % tracks.length].accent} small />
-              <CoverArt accent={tracks[(currentIndex + 2) % tracks.length].accent} small />
-            </span>
-            <span>
-              <small>Up next</small>
-              <strong>{tracks[(currentIndex + 1) % tracks.length].title}</strong>
-            </span>
-            <Icon name={queueOpen ? "back" : "forward"} size={20} />
-          </button>
-
-          <div className={queueOpen ? "queue open" : "queue"}>
-            <div className="queue-header">
-              <h2>Playing next</h2>
-              <button onClick={() => setQueueOpen(false)}>Close</button>
-            </div>
-            {tracks.map((track, index) => (
+            <div className="track-heading">
+              <div>
+                <h1>{current.title}</h1>
+                <p className="artist">{current.artist} · Night Drive Radio</p>
+              </div>
               <button
-                key={track.title}
-                className={index === currentIndex ? "queue-track current" : "queue-track"}
-                onClick={() => selectTrack(index)}
+                className={liked ? "icon-button like-button active" : "icon-button like-button"}
+                onClick={() => setLiked(!liked)}
+                aria-label={liked ? "Remove from favorites" : "Add to favorites"}
               >
-                <CoverArt accent={track.accent} small />
-                <span className="queue-info">
-                  <strong>{track.title}</strong>
-                  <span>{track.artist}</span>
-                </span>
-                {index === currentIndex && (
-                  <span className="equalizer">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                )}
-                <span className="queue-duration">{formatTime(track.duration)}</span>
+                <Icon name="heart" size={24} />
               </button>
-            ))}
+            </div>
+
+            <div className="timeline">
+              <input
+                aria-label="Track progress"
+                type="range"
+                min="0"
+                max={current.duration}
+                value={elapsed}
+                onChange={(event) => setElapsed(Number(event.target.value))}
+                style={{ "--range-progress": `${progress}%` } as React.CSSProperties}
+              />
+              <div className="time-labels">
+                <span>{formatTime(elapsed)}</span>
+                <span>{formatTime(current.duration)}</span>
+              </div>
+            </div>
+
+            <div className="transport">
+              <button
+                className={shuffle ? "icon-button active" : "icon-button"}
+                onClick={() => setShuffle(!shuffle)}
+                aria-label="Toggle shuffle"
+              >
+                <Icon name="shuffle" size={21} />
+              </button>
+              <button
+                className="icon-button skip"
+                onClick={() => changeTrack(-1)}
+                aria-label="Previous track"
+              >
+                <Icon name="skipBack" size={29} />
+              </button>
+              <button
+                className="play-button"
+                onClick={() => setPlaying(!playing)}
+                aria-label={playing ? "Pause" : "Play"}
+              >
+                <Icon name={playing ? "pause" : "play"} size={30} />
+              </button>
+              <button
+                className="icon-button skip"
+                onClick={() => changeTrack(1)}
+                aria-label="Next track"
+              >
+                <Icon name="skipForward" size={29} />
+              </button>
+              <button
+                className={repeat ? "icon-button active" : "icon-button"}
+                onClick={() => setRepeat(!repeat)}
+                aria-label="Toggle repeat"
+              >
+                <Icon name="repeat" size={21} />
+              </button>
+            </div>
+
+            <button
+              className="queue-peek"
+              onClick={() => setQueueOpen(!queueOpen)}
+              aria-expanded={queueOpen}
+            >
+              <span className="queue-art-stack">
+                <CoverArt accent={tracks[(currentIndex + 1) % tracks.length].accent} small />
+                <CoverArt accent={tracks[(currentIndex + 2) % tracks.length].accent} small />
+              </span>
+              <span>
+                <small>Up next</small>
+                <strong>{tracks[(currentIndex + 1) % tracks.length].title}</strong>
+              </span>
+              <Icon name={queueOpen ? "back" : "forward"} size={20} />
+            </button>
+
+            <div className={queueOpen ? "queue open" : "queue"}>
+              <div className="queue-header">
+                <h2>Playing next</h2>
+                <button onClick={() => setQueueOpen(false)}>Close</button>
+              </div>
+              {tracks.map((track, index) => (
+                <button
+                  key={track.title}
+                  className={index === currentIndex ? "queue-track current" : "queue-track"}
+                  onClick={() => selectTrack(index)}
+                >
+                  <CoverArt accent={track.accent} small />
+                  <span className="queue-info">
+                    <strong>{track.title}</strong>
+                    <span>{track.artist}</span>
+                  </span>
+                  {index === currentIndex && (
+                    <span className="equalizer">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  )}
+                  <span className="queue-duration">{formatTime(track.duration)}</span>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+
+        {activeTab === "search" && (
+          <div className="tab-content search-screen">
+            <div className="screen-heading">
+              <p>Find your frequency</p>
+              <h1>Discover</h1>
+            </div>
+
+            <label className="search-field">
+              <Icon name="search" size={21} />
+              <input
+                type="search"
+                placeholder="Artists, tracks, or albums"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                autoComplete="off"
+              />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery("")} aria-label="Clear search">
+                  ×
+                </button>
+              )}
+            </label>
+
+            {searchQuery ? (
+              <section className="content-section">
+                <div className="section-title">
+                  <h2>Top results</h2>
+                  <span>{searchResults.length} found</span>
+                </div>
+                <div className="result-list">
+                  {searchResults.map((track) => {
+                    const index = tracks.indexOf(track);
+                    return (
+                      <button
+                        className="result-track"
+                        key={track.title}
+                        onClick={() => selectTrack(index)}
+                      >
+                        <CoverArt accent={track.accent} small />
+                        <span>
+                          <strong>{track.title}</strong>
+                          <small>{track.artist} · Track</small>
+                        </span>
+                        <span className="result-play">
+                          <Icon name="play" size={15} />
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {!searchResults.length && (
+                    <div className="empty-state">
+                      <span className="empty-orbit">
+                        <i />
+                      </span>
+                      <strong>No signals found</strong>
+                      <p>Try a different artist or track name.</p>
+                    </div>
+                  )}
+                </div>
+              </section>
+            ) : (
+              <>
+                <section className="content-section">
+                  <div className="section-title">
+                    <h2>Browse by mood</h2>
+                  </div>
+                  <div className="mood-grid">
+                    <button className="mood-card mood-card--blue">
+                      <span>01</span>
+                      <strong>Night drive</strong>
+                      <small>Deep · Electronic</small>
+                    </button>
+                    <button className="mood-card mood-card--violet">
+                      <span>02</span>
+                      <strong>Weightless</strong>
+                      <small>Ambient · Slow</small>
+                    </button>
+                    <button className="mood-card mood-card--teal">
+                      <span>03</span>
+                      <strong>Soft focus</strong>
+                      <small>Dreamy · Warm</small>
+                    </button>
+                    <button className="mood-card mood-card--pink">
+                      <span>04</span>
+                      <strong>After dark</strong>
+                      <small>R&B · Alternative</small>
+                    </button>
+                  </div>
+                </section>
+                <section className="content-section">
+                  <div className="section-title">
+                    <h2>Trending now</h2>
+                    <button>See all</button>
+                  </div>
+                  <div className="horizontal-albums">
+                    {tracks.slice(0, 3).map((track, index) => (
+                      <button key={track.title} onClick={() => selectTrack(index)}>
+                        <CoverArt accent={track.accent} small />
+                        <strong>{track.title}</strong>
+                        <small>{track.artist}</small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+          </div>
+        )}
+
+        {activeTab === "library" && (
+          <div className="tab-content library-screen">
+            <div className="screen-heading library-heading">
+              <div>
+                <p>Your collection</p>
+                <h1>Library</h1>
+              </div>
+              <button className="sort-button">
+                Recently added <Icon name="forward" size={15} />
+              </button>
+            </div>
+
+            <div className="library-tabs" role="tablist" aria-label="Library filters">
+              <button className="active">All</button>
+              <button>Albums</button>
+              <button>Playlists</button>
+              <button>Artists</button>
+            </div>
+
+            <section className="collection-card">
+              <div className="collection-art">
+                {tracks.map((track) => (
+                  <CoverArt key={track.title} accent={track.accent} small />
+                ))}
+              </div>
+              <div className="collection-copy">
+                <span>Auto playlist</span>
+                <h2>Liked frequencies</h2>
+                <p>24 tracks · 1 hr 42 min</p>
+              </div>
+              <button
+                className="collection-play"
+                onClick={() => selectTrack(0)}
+                aria-label="Play liked frequencies"
+              >
+                <Icon name="play" size={18} />
+              </button>
+            </section>
+
+            <section className="content-section saved-section">
+              <div className="section-title">
+                <h2>Saved albums</h2>
+                <button>View all</button>
+              </div>
+              <div className="saved-grid">
+                {tracks.map((track, index) => (
+                  <button key={track.title} onClick={() => selectTrack(index)}>
+                    <div className="saved-cover">
+                      <CoverArt accent={track.accent} small />
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                    </div>
+                    <strong>{index % 2 ? "Chromatic Sky" : "Glasswave Selects"}</strong>
+                    <small>{track.artist}</small>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
 
         <nav className="bottom-nav" aria-label="App navigation">
-          <button className="active">
+          <button
+            className={activeTab === "listen" ? "active" : ""}
+            onClick={() => setActiveTab("listen")}
+          >
             <span className="nav-wave">
               <i />
               <i />
@@ -337,11 +531,17 @@ function App() {
             </span>
             <small>Listen</small>
           </button>
-          <button>
+          <button
+            className={activeTab === "search" ? "active" : ""}
+            onClick={() => setActiveTab("search")}
+          >
             <Icon name="search" size={22} />
-            <small>Discover</small>
+            <small>Search</small>
           </button>
-          <button>
+          <button
+            className={activeTab === "library" ? "active" : ""}
+            onClick={() => setActiveTab("library")}
+          >
             <Icon name="list" size={22} />
             <small>Library</small>
           </button>
