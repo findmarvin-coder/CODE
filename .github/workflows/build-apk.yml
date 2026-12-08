@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          lfs: true
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -31,8 +33,9 @@ jobs:
           yes | flutter doctor --android-licenses || true
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
-      - name: Ensure Android Gradle wrapper exists
+      - name: Ensure valid Android Gradle wrapper and launcher PNGs
         run: |
+          rm -rf android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi
           flutter create --platforms=android .
           chmod +x android/gradlew
 
