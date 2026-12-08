@@ -1,0 +1,3 @@
+-keep class com.arthenica.ffmpegkit.** { *; }
+-keep class com.ryanheise.audioservice.** { *; }
+-keep class com.alexmercerind.media_kit.** { *; }
