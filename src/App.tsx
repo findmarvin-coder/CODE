@@ -142,7 +142,6 @@ function App() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [elapsed, setElapsed] = useState(83);
-  const [volume, setVolume] = useState(68);
   const [liked, setLiked] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
@@ -183,60 +182,50 @@ function App() {
     <main className="app-shell">
       <div className="ambient ambient--one" />
       <div className="ambient ambient--two" />
-
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="Glasswave home">
-          <span className="brand-mark">
-            <span />
-          </span>
-          <span>Glasswave</span>
-        </a>
-        <nav aria-label="Main navigation">
-          <a className="active" href="#">
-            Listen
-          </a>
-          <a href="#">Discover</a>
-          <a href="#">Library</a>
-        </nav>
-        <div className="header-actions">
-          <button className="icon-button" aria-label="Search">
-            <Icon name="search" size={19} />
-          </button>
-          <button className="avatar" aria-label="Open profile">
-            AM
-          </button>
-        </div>
-      </header>
-
-      <section className="player-layout">
-        <div className="art-column">
-          <div className="status-row">
-            <span className="live-dot" />
-            Now playing
-            <span className="quality">Lossless · 24-bit</span>
+      <section className="phone-shell">
+        <div className="system-bar" aria-hidden="true">
+          <span>9:41</span>
+          <div className="system-icons">
+            <i className="signal" />
+            <i className="wifi" />
+            <i className="battery" />
           </div>
+        </div>
+
+        <header className="app-bar">
+          <button className="icon-button" aria-label="Go back">
+            <Icon name="back" size={25} />
+          </button>
+          <div>
+            <span>Now playing</span>
+            <strong>Glasswave Selects</strong>
+          </div>
+          <button className="more-button" aria-label="More options">
+            <i />
+            <i />
+            <i />
+          </button>
+        </header>
+
+        <div className="player-content">
           <div className={playing ? "art-frame is-playing" : "art-frame"}>
             <CoverArt accent={current.accent} />
+            <span className="lossless-chip">
+              <span /> Lossless
+            </span>
           </div>
-          <div className="art-footer">
-            <span>Glasswave Selects</span>
-            <span>Vol. 03</span>
-          </div>
-        </div>
 
-        <div className="controls-column">
           <div className="track-heading">
             <div>
-              <p className="eyebrow">Night Drive Radio</p>
               <h1>{current.title}</h1>
-              <p className="artist">{current.artist}</p>
+              <p className="artist">{current.artist} · Night Drive Radio</p>
             </div>
             <button
               className={liked ? "icon-button like-button active" : "icon-button like-button"}
               onClick={() => setLiked(!liked)}
               aria-label={liked ? "Remove from favorites" : "Add to favorites"}
             >
-              <Icon name="heart" size={22} />
+              <Icon name="heart" size={24} />
             </button>
           </div>
 
@@ -252,7 +241,7 @@ function App() {
             />
             <div className="time-labels">
               <span>{formatTime(elapsed)}</span>
-              <span>-{formatTime(current.duration - elapsed)}</span>
+              <span>{formatTime(current.duration)}</span>
             </div>
           </div>
 
@@ -262,63 +251,58 @@ function App() {
               onClick={() => setShuffle(!shuffle)}
               aria-label="Toggle shuffle"
             >
-              <Icon name="shuffle" size={20} />
+              <Icon name="shuffle" size={21} />
             </button>
             <button
               className="icon-button skip"
               onClick={() => changeTrack(-1)}
               aria-label="Previous track"
             >
-              <Icon name="skipBack" size={25} />
+              <Icon name="skipBack" size={29} />
             </button>
             <button
               className="play-button"
               onClick={() => setPlaying(!playing)}
               aria-label={playing ? "Pause" : "Play"}
             >
-              <Icon name={playing ? "pause" : "play"} size={28} />
+              <Icon name={playing ? "pause" : "play"} size={30} />
             </button>
             <button
               className="icon-button skip"
               onClick={() => changeTrack(1)}
               aria-label="Next track"
             >
-              <Icon name="skipForward" size={25} />
+              <Icon name="skipForward" size={29} />
             </button>
             <button
               className={repeat ? "icon-button active" : "icon-button"}
               onClick={() => setRepeat(!repeat)}
               aria-label="Toggle repeat"
             >
-              <Icon name="repeat" size={20} />
+              <Icon name="repeat" size={21} />
             </button>
           </div>
 
-          <div className="utility-row">
-            <div className="volume">
-              <Icon name="volume" size={19} />
-              <input
-                aria-label="Volume"
-                type="range"
-                min="0"
-                max="100"
-                value={volume}
-                onChange={(event) => setVolume(Number(event.target.value))}
-                style={{ "--range-progress": `${volume}%` } as React.CSSProperties}
-              />
-              <span>{volume}</span>
-            </div>
-            <button className="queue-toggle" onClick={() => setQueueOpen(!queueOpen)}>
-              <Icon name="list" size={18} />
-              Up next
-              <span>{tracks.length - 1}</span>
-            </button>
-          </div>
+          <button
+            className="queue-peek"
+            onClick={() => setQueueOpen(!queueOpen)}
+            aria-expanded={queueOpen}
+          >
+            <span className="queue-art-stack">
+              <CoverArt accent={tracks[(currentIndex + 1) % tracks.length].accent} small />
+              <CoverArt accent={tracks[(currentIndex + 2) % tracks.length].accent} small />
+            </span>
+            <span>
+              <small>Up next</small>
+              <strong>{tracks[(currentIndex + 1) % tracks.length].title}</strong>
+            </span>
+            <Icon name={queueOpen ? "back" : "forward"} size={20} />
+          </button>
 
           <div className={queueOpen ? "queue open" : "queue"}>
             <div className="queue-header">
-              <h2>Up next</h2>
-              <button>Clear</button>
+              <h2>Playing next</h2>
+              <button onClick={() => setQueueOpen(false)}>Close</button>
             </div>
             {tracks.map((track, index) => (
               <button
@@ -326,7 +310,6 @@ function App() {
                 className={index === currentIndex ? "queue-track current" : "queue-track"}
                 onClick={() => selectTrack(index)}
               >
-                <span className="queue-number">{String(index + 1).padStart(2, "0")}</span>
                 <CoverArt accent={track.accent} small />
                 <span className="queue-info">
                   <strong>{track.title}</strong>
@@ -344,12 +327,29 @@ function App() {
             ))}
           </div>
         </div>
-      </section>
 
-      <footer>
-        <span>Curated frequencies for after dark.</span>
-        <span>© 2025 Glasswave</span>
-      </footer>
+        <nav className="bottom-nav" aria-label="App navigation">
+          <button className="active">
+            <span className="nav-wave">
+              <i />
+              <i />
+              <i />
+            </span>
+            <small>Listen</small>
+          </button>
+          <button>
+            <Icon name="search" size={22} />
+            <small>Discover</small>
+          </button>
+          <button>
+            <Icon name="list" size={22} />
+            <small>Library</small>
+          </button>
+        </nav>
+        <div className="gesture-bar" aria-hidden="true">
+          <span />
+        </div>
+      </section>
     </main>
   );
 }
