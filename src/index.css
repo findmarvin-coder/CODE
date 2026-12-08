@@ -1,10 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 :root {
   color: #ecf8ff;
   background: #030711;
-  font-family: "Manrope", sans-serif;
+  font-family: "Times New Roman", Times, serif;
   font-synthesis: none;
 }
 
@@ -233,7 +232,7 @@
   border-radius: 50%;
   color: #bce5f8 !important;
   background: linear-gradient(145deg, rgba(101, 194, 239, 0.2), rgba(105, 96, 205, 0.2));
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 8px !important;
   letter-spacing: 0 !important;
 }
@@ -422,7 +421,7 @@
 .cover-index {
   position: absolute;
   z-index: 2;
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 8px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -454,7 +453,7 @@
   color: #bbd9e9;
   background: rgba(5, 15, 30, 0.58);
   backdrop-filter: blur(12px);
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 7px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -538,7 +537,7 @@ h1 {
   margin-top: 8px;
   justify-content: space-between;
   color: #506a7d;
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 8px;
 }
 
@@ -724,7 +723,7 @@ h1 {
 }
 
 .queue-duration {
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
 }
 
 .equalizer {
@@ -782,7 +781,7 @@ h1 {
 .screen-heading p {
   margin-bottom: 5px;
   color: #5c768a;
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 8px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -860,7 +859,7 @@ h1 {
 
 .section-title > span {
   color: #536d80;
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 8px;
   text-transform: uppercase;
 }
@@ -941,7 +940,7 @@ h1 {
   top: 13px;
   left: 14px;
   color: currentColor;
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 7px;
   opacity: 0.55;
 }
@@ -1195,7 +1194,7 @@ h1 {
 
 .collection-copy > span {
   color: #65b9dc;
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 7px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1272,7 +1271,7 @@ h1 {
   color: #b9d6e6;
   background: rgba(4, 12, 25, 0.5);
   backdrop-filter: blur(8px);
-  font-family: "DM Mono", monospace;
+  font-family: "Courier New", Courier, monospace;
   font-size: 7px;
 }
 
