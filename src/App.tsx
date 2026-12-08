@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { parseBlob } from "music-metadata";
 
 type IconName =
   | "back"
@@ -119,19 +120,33 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   );
 }
 
-function CoverArt({ accent, small = false }: { accent: string; small?: boolean }) {
+function CoverArt({
+  accent,
+  small = false,
+  imageUrl,
+}: {
+  accent: string;
+  small?: boolean;
+  imageUrl?: string;
+}) {
   return (
     <div
       className={small ? "cover-art cover-art--small" : "cover-art"}
       style={{ "--accent": accent } as React.CSSProperties}
     >
-      <div className="cover-orbit cover-orbit--one" />
-      <div className="cover-orbit cover-orbit--two" />
-      <div className="cover-sphere" />
-      {!small && (
+      {imageUrl ? (
+        <img className="embedded-cover" src={imageUrl} alt="" />
+      ) : (
         <>
-          <span className="cover-label">Glasswave</span>
-          <span className="cover-index">003</span>
+          <div className="cover-orbit cover-orbit--one" />
+          <div className="cover-orbit cover-orbit--two" />
+          <div className="cover-sphere" />
+          {!small && (
+            <>
+              <span className="cover-label">Glasswave</span>
+              <span className="cover-index">003</span>
+            </>
+          )}
         </>
       )}
     </div>
@@ -148,7 +163,13 @@ function App() {
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [importedCover, setImportedCover] = useState<string | null>(null);
+  const [importedTitle, setImportedTitle] = useState("");
+  const [importedArtist, setImportedArtist] = useState("");
+  const [importStatus, setImportStatus] = useState("");
   const intervalRef = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverUrlRef = useRef<string | null>(null);
   const current = tracks[currentIndex];
 
   const progress = useMemo(() => (elapsed / current.duration) * 100, [elapsed, current.duration]);
@@ -168,6 +189,12 @@ function App() {
     };
   }, [playing, current.duration, repeat]);
 
+  useEffect(() => {
+    return () => {
+      if (coverUrlRef.current) URL.revokeObjectURL(coverUrlRef.current);
+    };
+  }, []);
+
   const changeTrack = (direction: number) => {
     setCurrentIndex((index) => (index + direction + tracks.length) % tracks.length);
     setElapsed(0);
@@ -185,11 +212,57 @@ function App() {
     `${track.title} ${track.artist}`.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
+  const importSong = async (file: File) => {
+    setImportStatus("Reading embedded artwork…");
+
+    try {
+      const metadata = await parseBlob(file, { duration: false });
+      const picture = metadata.common.picture?.[0];
+
+      if (coverUrlRef.current) {
+        URL.revokeObjectURL(coverUrlRef.current);
+        coverUrlRef.current = null;
+      }
+
+      if (picture) {
+        const imageBytes = new Uint8Array(picture.data).buffer;
+        const imageUrl = URL.createObjectURL(new Blob([imageBytes], { type: picture.format }));
+        coverUrlRef.current = imageUrl;
+        setImportedCover(imageUrl);
+        setImportStatus("Embedded cover applied");
+      } else {
+        setImportedCover(null);
+        setImportStatus("No embedded cover — using Glasswave artwork");
+      }
+
+      setImportedTitle(metadata.common.title || file.name.replace(/\.[^/.]+$/, ""));
+      setImportedArtist(metadata.common.artist || "Local audio");
+      setActiveTab("listen");
+    } catch {
+      setImportedCover(null);
+      setImportedTitle(file.name.replace(/\.[^/.]+$/, ""));
+      setImportedArtist("Local audio");
+      setImportStatus("Tags could not be read — using Glasswave artwork");
+      setActiveTab("listen");
+    }
+  };
+
   return (
     <main className="app-shell">
       <div className="ambient ambient--one" />
       <div className="ambient ambient--two" />
       <section className="phone-shell">
+        <input
+          ref={fileInputRef}
+          className="song-file-input"
+          type="file"
+          accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav,.aac"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void importSong(file);
+            event.target.value = "";
+          }}
+        />
         <div className="system-bar" aria-hidden="true">
           <span>9:41</span>
           <div className="system-icons">
@@ -220,7 +293,11 @@ function App() {
                   : "Your Library"}
             </strong>
           </div>
-          <button className="more-button" aria-label="More options">
+          <button
+            className="more-button"
+            aria-label="Import song file"
+            onClick={() => fileInputRef.current?.click()}
+          >
             <i />
             <i />
             <i />
@@ -230,7 +307,7 @@ function App() {
         {activeTab === "listen" && (
           <div className="player-content">
             <div className={playing ? "art-frame is-playing" : "art-frame"}>
-              <CoverArt accent={current.accent} />
+              <CoverArt accent={current.accent} imageUrl={importedCover ?? undefined} />
               <span className="lossless-chip">
                 <span /> Lossless
               </span>
@@ -238,8 +315,8 @@ function App() {
 
             <div className="track-heading">
               <div>
-                <h1>{current.title}</h1>
-                <p className="artist">{current.artist} · Night Drive Radio</p>
+                <h1>{importedTitle || current.title}</h1>
+                <p className="artist">{importedArtist || current.artist} · Night Drive Radio</p>
               </div>
               <button
                 className={liked ? "icon-button like-button active" : "icon-button like-button"}
@@ -477,6 +554,15 @@ function App() {
               <button>Playlists</button>
               <button>Artists</button>
             </div>
+
+            <button className="import-song-card" onClick={() => fileInputRef.current?.click()}>
+              <span className="import-icon">+</span>
+              <span>
+                <strong>Import a song</strong>
+                <small>{importStatus || "Use embedded album artwork from your audio file"}</small>
+              </span>
+              <Icon name="forward" size={19} />
+            </button>
 
             <section className="collection-card">
               <div className="collection-art">
