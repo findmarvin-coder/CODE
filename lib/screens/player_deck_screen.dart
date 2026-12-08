@@ -11,12 +11,13 @@ import '../widgets/ab_loop_controls.dart';
 import '../widgets/artwork_box.dart';
 import '../widgets/codec_telemetry_badge.dart';
 import '../widgets/track_list_tile.dart';
+import '../widgets/vinyl_artwork.dart';
 import '../widgets/waveform_scrubber.dart';
 import 'equalizer_screen.dart';
 import 'export_sheet.dart';
 import 'queue_screen.dart';
 
-/// Minimalist Poweramp-style Now Playing screen.
+/// Nocturne Editorial Now Playing screen with spinning vinyl artwork.
 class PlayerDeckScreen extends ConsumerStatefulWidget {
   const PlayerDeckScreen({super.key});
 
@@ -65,15 +66,22 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 28),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(
-          track.effectiveAlbum,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: c.textSecondary,
-          ),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('NOW PLAYING', style: AppTheme.eyebrow(c.textMuted, size: 9)),
+            const SizedBox(height: 3),
+            Text(
+              track.effectiveAlbum,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.serif(
+                color: c.textPrimary,
+                size: 14.5,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
         centerTitle: true,
         actions: [
@@ -120,32 +128,30 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
                 child: Center(
                   child: LayoutBuilder(
                     builder: (context, box) {
-                      final side =
-                          (box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight)
-                              .clamp(180.0, 320.0);
+                      final shortest = box.maxWidth < box.maxHeight
+                          ? box.maxWidth
+                          : box.maxHeight;
+                      // Shrink with the available space so short screens never overflow.
+                      final side = shortest > 330.0 ? 330.0 : shortest;
+                      final hasCover = track.coverPath != null &&
+                          track.coverPath!.isNotEmpty;
                       return GestureDetector(
                         onTap: () => _showArtworkPickerSheet(context, track),
                         onLongPress: () =>
                             _showArtworkPickerSheet(context, track),
-                        child: Stack(
-                          children: [
-                            ArtworkBox(
-                              coverPath: track.coverPath,
-                              size: side,
-                              borderRadius: 14,
-                              iconSize: 64,
-                            ),
-                            if (track.coverPath == null ||
-                                track.coverPath!.isEmpty)
-                              Positioned(
-                                right: 10,
-                                bottom: 10,
-                                child: Container(
+                        child: VinylArtwork(
+                          coverPath: track.coverPath,
+                          size: side,
+                          spinning: isPlaying,
+                          badge: hasCover
+                              ? null
+                              : Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 5),
+                                      horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: c.chassis.withOpacity(0.75),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: c.chassis.withOpacity(0.78),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: c.border),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -153,21 +159,19 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
                                       Icon(
                                         Icons.add_photo_alternate_outlined,
                                         size: 14,
-                                        color: c.textPrimary,
+                                        color: c.accent,
                                       ),
                                       const SizedBox(width: 5),
                                       Text(
-                                        'Add Picture',
-                                        style: TextStyle(
-                                          fontSize: 11,
+                                        'ADD PICTURE',
+                                        style: AppTheme.mono(
                                           color: c.textPrimary,
+                                          size: 9.5,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ),
-                          ],
                         ),
                       );
                     },
@@ -186,18 +190,23 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
                       track.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
+                      style: AppTheme.serif(
                         color: c.textPrimary,
+                        size: 31,
+                        italic: true,
+                        letterSpacing: -0.9,
+                        height: 1.08,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 5),
                     Text(
-                      '${track.artist} — ${track.effectiveAlbum}',
+                      '${track.artist} · ${track.effectiveAlbum}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+                      style: AppTheme.serif(
+                        color: c.textSecondary,
+                        size: 14.5,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -225,7 +234,7 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
                             style: AppTheme.mono(
                               color: filterStatus == 'DIRECT'
                                   ? c.textMuted
-                                  : c.textPrimary,
+                                  : c.accent,
                               size: 11,
                               weight: FontWeight.w600,
                             ),
@@ -286,7 +295,7 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
                     icon: Icon(
                       Icons.shuffle_rounded,
                       size: 20,
-                      color: shuffle ? c.textPrimary : c.textMuted,
+                      color: shuffle ? c.accent : c.textMuted,
                     ),
                   ),
                   IconButton(
@@ -298,21 +307,40 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
                       color: c.textPrimary,
                     ),
                   ),
-                  SizedBox(
-                    width: 60,
-                    height: 60,
-                    child: FilledButton(
-                      onPressed: () =>
-                          isPlaying ? handler.pause() : handler.play(),
-                      style: FilledButton.styleFrom(
-                        shape: const CircleBorder(),
-                        padding: EdgeInsets.zero,
+                  Tooltip(
+                    message: isPlaying ? 'Pause' : 'Play',
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Nocturne.coralDeep.withOpacity(0.34),
+                            blurRadius: 30,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
                       ),
-                      child: Icon(
-                        isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        size: 32,
+                      child: Material(
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: Ink(
+                          width: 74,
+                          height: 74,
+                          decoration: const BoxDecoration(
+                            gradient: Nocturne.playGradient,
+                          ),
+                          child: InkWell(
+                            onTap: () =>
+                                isPlaying ? handler.pause() : handler.play(),
+                            child: Icon(
+                              isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 36,
+                              color: Nocturne.onCoral,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -334,11 +362,18 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
                           : Icons.repeat_rounded,
                       size: 20,
                       color: repeat != RepeatModeOption.off
-                          ? c.textPrimary
+                          ? c.accent
                           : c.textMuted,
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 18),
+              _UpNextCard(
+                current: track,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const QueueScreen()),
+                ),
               ),
             ],
           ),
@@ -425,10 +460,10 @@ class _PlayerDeckScreenState extends ConsumerState<PlayerDeckScreen> {
           children: [
             Text(
               'Audio Info',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+              style: AppTheme.serif(
                 color: c.textPrimary,
+                size: 22,
+                italic: true,
               ),
             ),
             const SizedBox(height: 14),
@@ -464,20 +499,88 @@ class _InfoRow extends StatelessWidget {
             width: 80,
             child: Text(
               label,
-              style: TextStyle(fontSize: 12.5, color: c.textMuted),
+              style: AppTheme.eyebrow(c.textMuted, size: 9.5),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+              style: AppTheme.mono(
                 color: c.textPrimary,
+                size: 12,
+                weight: FontWeight.w400,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Peek card for the next queued track, styled like the web "Up next" row.
+class _UpNextCard extends ConsumerWidget {
+  const _UpNextCard({required this.current, required this.onTap});
+
+  final AudioTrack current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.studio;
+    final queue = ref.watch(trackQueueProvider).valueOrNull ?? const [];
+    final index = queue.indexWhere((t) => t.id == current.id);
+    final next = (index >= 0 && index + 1 < queue.length) ? queue[index + 1] : null;
+    final radius = Nocturne.editorial(22, 3);
+
+    return Material(
+      color: c.accent.withOpacity(0.05),
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+          decoration: BoxDecoration(
+            border: Border(left: BorderSide(color: c.accent, width: 2)),
+          ),
+          child: Row(
+            children: [
+              ArtworkBox(
+                coverPath: next?.coverPath,
+                size: 42,
+                radius: Nocturne.editorial(12, 3),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('UP NEXT', style: AppTheme.eyebrow(c.textMuted, size: 9)),
+                    const SizedBox(height: 4),
+                    Text(
+                      next == null ? 'End of queue' : next.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.serif(
+                        color: c.textPrimary,
+                        size: 15,
+                        italic: next != null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (queue.isNotEmpty)
+                Text(
+                  '${index + 1}/${queue.length}',
+                  style: AppTheme.mono(color: c.textMuted, size: 10),
+                ),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            ],
+          ),
+        ),
       ),
     );
   }

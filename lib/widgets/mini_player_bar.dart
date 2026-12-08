@@ -7,7 +7,7 @@ import '../screens/player_deck_screen.dart';
 import '../theme/app_theme.dart';
 import 'artwork_box.dart';
 
-/// Slim full-width Poweramp-style bottom mini-player strip.
+/// Floating Nocturne mini-player card shown above the navigation dock.
 class MiniPlayerBar extends ConsumerWidget {
   const MiniPlayerBar({super.key, this.onTapOverride});
 
@@ -28,81 +28,102 @@ class MiniPlayerBar extends ConsumerWidget {
         ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
         : 0.0;
 
-    return GestureDetector(
-      onTap: onTapOverride ??
-          () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PlayerDeckScreen()),
-            );
-          },
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          border: Border(top: BorderSide(color: c.border, width: 1)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LinearProgressIndicator(
-              value: progress,
-              minHeight: 2,
-              backgroundColor: Colors.transparent,
-              valueColor: AlwaysStoppedAnimation(c.accent),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
-                children: [
-                  ArtworkBox(
-                    coverPath: track.coverPath,
-                    size: 40,
-                    borderRadius: 6,
-                    iconSize: 18,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+      child: Material(
+        color: c.surfaceElevated,
+        borderRadius: Nocturne.editorial(22, 4),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTapOverride ??
+              () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PlayerDeckScreen()),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          track.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: c.accent, width: 2)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 9, 6, 7),
+                  child: Row(
+                    children: [
+                      ArtworkBox(
+                        coverPath: track.coverPath,
+                        size: 42,
+                        radius: Nocturne.editorial(12, 3),
+                        iconSize: 18,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              track.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.serif(
+                                color: c.textPrimary,
+                                size: 15.5,
+                                italic: true,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              track.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.serif(
+                                color: c.textSecondary,
+                                size: 12.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Tooltip(
+                          message: isPlaying ? 'Pause' : 'Play',
+                          child: Material(
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: Ink(
+                              width: 40,
+                              height: 40,
+                              decoration: const BoxDecoration(
+                                gradient: Nocturne.playGradient,
+                              ),
+                              child: InkWell(
+                                onTap: () =>
+                                    isPlaying ? handler.pause() : handler.play(),
+                                child: Icon(
+                                  isPlaying
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  color: Nocturne.onCoral,
+                                  size: 23,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 1),
-                        Text(
-                          track.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    onPressed: () =>
-                        isPlaying ? handler.pause() : handler.play(),
-                    icon: Icon(
-                      isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      color: c.textPrimary,
-                      size: 26,
-                    ),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
+                ),
+                LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 2,
+                  backgroundColor: c.waveformUnplayed,
+                  valueColor: AlwaysStoppedAnimation(c.accent),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

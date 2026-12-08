@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nocturne Editorial (dark: ink-plum chassis, coral accent) -->
+    <color name="nocturne_chassis">#120C11</color>
+    <color name="nocturne_accent">#F18A70</color>
+    <color name="nocturne_accent_soft">#33F18A70</color>
+</resources>

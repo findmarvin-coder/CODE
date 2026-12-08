@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Nocturne splash: a vinyl ring with a coral label on the chassis colour. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black" />
+    <item android:drawable="@color/nocturne_chassis" />
+    <item
+        android:width="132dp"
+        android:height="132dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <stroke
+                android:width="1dp"
+                android:color="@color/nocturne_accent_soft" />
+        </shape>
+    </item>
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <stroke
+                android:width="1dp"
+                android:color="@color/nocturne_accent_soft" />
+        </shape>
+    </item>
+    <item
+        android:width="44dp"
+        android:height="44dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/nocturne_accent" />
+        </shape>
+    </item>
 </layer-list>

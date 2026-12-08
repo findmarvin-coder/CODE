@@ -44,9 +44,16 @@ class TrackListTile extends ConsumerWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: c.border, width: 1)),
+          color: isActive ? c.accent.withOpacity(0.08) : null,
+          border: Border(
+            left: BorderSide(
+              color: isActive ? c.accent : Colors.transparent,
+              width: 2,
+            ),
+            bottom: BorderSide(color: c.border, width: 1),
+          ),
         ),
         child: Row(
           children: [
@@ -57,7 +64,7 @@ class TrackListTile extends ConsumerWidget {
                   track.trackNumber.toString(),
                   textAlign: TextAlign.center,
                   style: AppTheme.mono(
-                    color: isActive ? c.textPrimary : c.textMuted,
+                    color: isActive ? c.accent : c.textMuted,
                     size: 12,
                     weight: isActive ? FontWeight.w700 : FontWeight.w400,
                   ),
@@ -67,8 +74,8 @@ class TrackListTile extends ConsumerWidget {
             ] else ...[
               ArtworkBox(
                 coverPath: track.coverPath,
-                size: 44,
-                borderRadius: 6,
+                size: 46,
+                radius: Nocturne.editorial(13, 3),
                 iconSize: 20,
               ),
               const SizedBox(width: 12),
@@ -81,10 +88,11 @@ class TrackListTile extends ConsumerWidget {
                     track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                      color: c.textPrimary,
+                    style: AppTheme.serif(
+                      color: isActive ? c.accent : c.textPrimary,
+                      size: 16,
+                      italic: isActive,
+                      weight: isActive ? FontWeight.w700 : FontWeight.w400,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -92,9 +100,9 @@ class TrackListTile extends ConsumerWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: AppTheme.serif(
                       color: c.textSecondary,
+                      size: 12.5,
                     ),
                   ),
                 ],

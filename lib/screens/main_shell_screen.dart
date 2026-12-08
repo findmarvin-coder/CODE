@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/app_providers.dart';
 import '../providers/library_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/artwork_box.dart';
 import '../widgets/mini_player_bar.dart';
 import 'equalizer_screen.dart';
 import 'settings_screen.dart';
@@ -13,7 +15,7 @@ import 'tabs/home_tab.dart';
 import 'tabs/songs_tab.dart';
 import 'tabs/year_tab.dart';
 
-/// Clean Poweramp-style 4-icon bottom navigation shell:
+/// Nocturne Editorial shell with a floating 4-destination navigation dock:
 /// 1) Library (6 categories: Home, Album Artist, Album, Songs, Year, Genre)
 /// 2) Equalizer (Create / Select / Delete custom 10-band EQs)
 /// 3) Search (instant flat search)
@@ -53,39 +55,52 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
         children: [
           Expanded(child: body),
           if (_navIndex != 1) const MiniPlayerBar(),
-          Container(
-            decoration: BoxDecoration(
-              color: c.chassis,
-              border: Border(top: BorderSide(color: c.border, width: 1)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: SizedBox(
-                height: 54,
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+              child: Container(
+                height: 66,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated.withOpacity(0.94),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: c.border),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x61000000),
+                      blurRadius: 30,
+                      offset: Offset(0, 12),
+                    ),
+                  ],
+                ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _NavIcon(
-                      icon: Icons.grid_view_rounded,
-                      tooltip: 'Library',
+                    _NavItem(
+                      icon: Icons.album_outlined,
+                      activeIcon: Icons.album_rounded,
+                      label: 'Library',
                       active: _navIndex == 0,
                       onTap: () => setState(() => _navIndex = 0),
                     ),
-                    _NavIcon(
+                    _NavItem(
                       icon: Icons.tune_rounded,
-                      tooltip: 'Equalizer',
+                      activeIcon: Icons.tune_rounded,
+                      label: 'Equalizer',
                       active: _navIndex == 1,
                       onTap: () => setState(() => _navIndex = 1),
                     ),
-                    _NavIcon(
+                    _NavItem(
                       icon: Icons.search_rounded,
-                      tooltip: 'Search',
+                      activeIcon: Icons.manage_search_rounded,
+                      label: 'Search',
                       active: _navIndex == 2,
                       onTap: () => setState(() => _navIndex = 2),
                     ),
-                    _NavIcon(
-                      icon: Icons.menu_rounded,
-                      tooltip: 'Settings',
+                    _NavItem(
+                      icon: Icons.settings_outlined,
+                      activeIcon: Icons.settings_rounded,
+                      label: 'Settings',
                       active: _navIndex == 3,
                       onTap: () => setState(() => _navIndex = 3),
                     ),
@@ -100,36 +115,115 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   }
 }
 
-class _NavIcon extends StatelessWidget {
-  const _NavIcon({
+class _NavItem extends StatelessWidget {
+  const _NavItem({
     required this.icon,
-    required this.tooltip,
+    required this.activeIcon,
+    required this.label,
     required this.active,
     required this.onTap,
   });
 
   final IconData icon;
-  final String tooltip;
+  final IconData activeIcon;
+  final String label;
   final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.studio;
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onTap,
-      icon: Icon(
-        icon,
-        size: 22,
-        color: active ? c.textPrimary : c.textMuted,
+    final color = active ? c.accent : c.textMuted;
+    return Expanded(
+      child: Semantics(
+        selected: active,
+        button: true,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                width: active ? 52 : 36,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: active ? c.accent.withOpacity(0.13) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(active ? activeIcon : icon, size: 21, color: color),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                style: AppTheme.mono(
+                  color: color,
+                  size: 9.5,
+                  weight: active ? FontWeight.w700 : FontWeight.w400,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Poweramp-style flat 6-category Library screen:
-/// Home, Album Artist, Album, Songs, Year, Genre.
+/// Editorial header used by the top-level tabs ("YOUR COLLECTION / Library").
+class EditorialHeader extends StatelessWidget {
+  const EditorialHeader({
+    super.key,
+    required this.eyebrow,
+    required this.title,
+    this.trailing,
+  });
+
+  final String eyebrow;
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.studio;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 18, 16, 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(eyebrow.toUpperCase(), style: AppTheme.eyebrow(c.textMuted)),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  style: AppTheme.serif(
+                    color: c.textPrimary,
+                    size: 38,
+                    italic: true,
+                    letterSpacing: -1.2,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+/// Nocturne Editorial Library home: featured collection, category cards
+/// (Home, Album Artist, Album, Songs, Year, Genre) and a song import card.
 class _PowerampLibraryIndex extends ConsumerWidget {
   const _PowerampLibraryIndex();
 
@@ -141,7 +235,7 @@ class _PowerampLibraryIndex extends ConsumerWidget {
           body: Column(
             children: [
               Expanded(child: child),
-              const MiniPlayerBar(),
+              const SafeArea(top: false, child: MiniPlayerBar()),
             ],
           ),
         ),
@@ -153,17 +247,18 @@ class _PowerampLibraryIndex extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.studio;
     final lib = ref.watch(libraryProvider);
-    final visibleCount = ref.watch(visibleTracksProvider).length;
+    final visible = ref.watch(visibleTracksProvider);
     final artistCount = ref.watch(albumArtistsProvider).length;
     final albumCount = ref.watch(albumsProvider).length;
     final yearCount = ref.watch(yearsProvider).length;
     final genreCount = ref.watch(genresProvider).length;
+    final handler = ref.watch(audioHandlerProvider);
 
     final categories = [
       (
         icon: Icons.home_outlined,
         title: 'Home',
-        trailing: lib.isScanning ? 'Scanning...' : '',
+        trailing: lib.isScanning ? 'Scanning' : 'Recent',
         page: const HomeTab(),
       ),
       (
@@ -181,7 +276,7 @@ class _PowerampLibraryIndex extends ConsumerWidget {
       (
         icon: Icons.music_note_outlined,
         title: 'Songs',
-        trailing: '$visibleCount',
+        trailing: '${visible.length}',
         page: const SongsTab(),
       ),
       (
@@ -200,88 +295,401 @@ class _PowerampLibraryIndex extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: c.border, width: 1)),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  'Music Library',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
-                  ),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: EditorialHeader(
+              eyebrow: 'Your collection',
+              title: 'Library',
+              trailing: OutlinedButton.icon(
+                onPressed: lib.isScanning
+                    ? null
+                    : () => ref.read(libraryProvider.notifier).scanLocalLibrary(),
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  size: 16,
+                  color: lib.isScanning ? c.textMuted : c.accent,
                 ),
-                const Spacer(),
-                TextButton(
-                  onPressed: lib.isScanning
-                      ? null
-                      : () => ref
-                          .read(libraryProvider.notifier)
-                          .scanLocalLibrary(),
-                  child: Text(
-                    lib.isScanning ? 'Scanning...' : 'Rescan',
-                    style: TextStyle(color: c.textSecondary, fontSize: 13),
-                  ),
+                label: Text(
+                  lib.isScanning ? 'Scanning…' : 'Rescan',
+                  style: AppTheme.mono(color: c.textSecondary, size: 11),
                 ),
-              ],
+              ),
             ),
           ),
           if (lib.isScanning && lib.scanProgress != null)
-            LinearProgressIndicator(
-              value: lib.scanProgress!.ratio,
-              minHeight: 2,
-            ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: categories.length,
-              itemBuilder: (context, i) {
-                final item = categories[i];
-                return InkWell(
-                  onTap: () => _openCategory(context, item.title, item.page),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 16),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: c.border, width: 1),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(item.icon, size: 21, color: c.textSecondary),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            item.title,
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w500,
-                              color: c.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (item.trailing.isNotEmpty)
-                          Text(
-                            item.trailing,
-                            style: AppTheme.mono(
-                              color: c.textMuted,
-                              size: 12.5,
-                            ),
-                          ),
-                      ],
-                    ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: lib.scanProgress!.ratio,
+                    minHeight: 3,
                   ),
-                );
-              },
+                ),
+              ),
+            ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+              child: _FeaturedCollectionCard(
+                coverPaths: visible.take(4).map((t) => t.coverPath).toList(),
+                trackCount: visible.length,
+                albumCount: albumCount,
+                onOpen: () => _openCategory(context, 'Songs', const SongsTab()),
+                onPlay: visible.isEmpty
+                    ? null
+                    : () => handler.playQueue(visible, initialIndex: 0),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 26, 22, 12),
+              child: Text(
+                'Browse',
+                style: AppTheme.serif(
+                  color: c.textPrimary,
+                  size: 19,
+                  italic: true,
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 1.42,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, i) {
+                  final item = categories[i];
+                  return _CategoryCard(
+                    index: i,
+                    icon: item.icon,
+                    title: item.title,
+                    trailing: item.trailing,
+                    onTap: () => _openCategory(context, item.title, item.page),
+                  );
+                },
+                childCount: categories.length,
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+              child: _ImportSongsCard(
+                onTap: () =>
+                    ref.read(libraryProvider.notifier).pickAndImportFiles(),
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FeaturedCollectionCard extends StatelessWidget {
+  const _FeaturedCollectionCard({
+    required this.coverPaths,
+    required this.trackCount,
+    required this.albumCount,
+    required this.onOpen,
+    required this.onPlay,
+  });
+
+  final List<String?> coverPaths;
+  final int trackCount;
+  final int albumCount;
+  final VoidCallback onOpen;
+  final VoidCallback? onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.studio;
+    final radius = Nocturne.editorial(28, 4);
+    return Material(
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: c.border),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Nocturne.coralDeep.withOpacity(0.24),
+              Nocturne.plum.withOpacity(0.22),
+            ],
+          ),
+        ),
+        child: InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Transform.rotate(
+                  angle: -0.05,
+                  child: Container(
+                    width: 92,
+                    height: 92,
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: Nocturne.ink.withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: GridView.count(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 4,
+                      crossAxisSpacing: 4,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      children: List.generate(4, (i) {
+                        return ArtworkBox(
+                          coverPath: i < coverPaths.length ? coverPaths[i] : null,
+                          size: 39,
+                          borderRadius: 8,
+                          showBorder: false,
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('AUTO COLLECTION',
+                          style: AppTheme.eyebrow(c.accent, size: 9)),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Every frequency',
+                        style: AppTheme.serif(
+                          color: c.textPrimary,
+                          size: 19,
+                          italic: true,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        '$trackCount tracks · $albumCount albums',
+                        style: AppTheme.mono(color: c.textMuted, size: 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+                _PlayDisc(onTap: onPlay, size: 44),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({
+    required this.index,
+    required this.icon,
+    required this.title,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  final int index;
+  final IconData icon;
+  final String title;
+  final String trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.studio;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Nocturne.moodGradients[index % Nocturne.moodGradients.length];
+    final radius = Nocturne.editorial(24, 4);
+    final fg = isDark ? const Color(0xFFF0D9CA) : c.textPrimary;
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: c.border),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? colors
+                : colors.map((col) => col.withOpacity(0.22)).toList(),
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Positioned(
+                top: -30,
+                right: -22,
+                child: Container(
+                  width: 90,
+                  height: 90,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: fg.withOpacity(0.16)),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          (index + 1).toString().padLeft(2, '0'),
+                          style: AppTheme.mono(
+                            color: fg.withOpacity(0.55),
+                            size: 9.5,
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(icon, size: 19, color: fg.withOpacity(0.85)),
+                      ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.serif(color: fg, size: 17, italic: true),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      trailing,
+                      style: AppTheme.mono(color: fg.withOpacity(0.6), size: 10),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImportSongsCard extends StatelessWidget {
+  const _ImportSongsCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.studio;
+    final radius = BorderRadius.circular(20);
+    return Material(
+      color: c.accent.withOpacity(0.04),
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: c.accent.withOpacity(0.24)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: c.accent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.add_rounded,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Import songs',
+                      style: AppTheme.serif(
+                        color: c.textPrimary,
+                        size: 16,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Embedded album art is read with FFprobe',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.serif(color: c.textMuted, size: 12.5),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Coral gradient play disc shared by Library cards.
+class _PlayDisc extends StatelessWidget {
+  const _PlayDisc({required this.onTap, this.size = 44});
+
+  final VoidCallback? onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Material(
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(gradient: Nocturne.playGradient),
+          child: InkWell(
+            onTap: onTap,
+            child: Icon(
+              Icons.play_arrow_rounded,
+              color: Nocturne.onCoral,
+              size: size * 0.55,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -294,7 +702,12 @@ class _SearchPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SafeArea(
       bottom: false,
-      child: SongsTab(),
+      child: Column(
+        children: [
+          EditorialHeader(eyebrow: 'Find your frequency', title: 'Discover'),
+          Expanded(child: SongsTab()),
+        ],
+      ),
     );
   }
 }

@@ -9,6 +9,15 @@ Native Android Audiophile Music Player & FFmpeg DSP Studio built with **Flutter*
 - **24-Bit Lossless Mastering Export:** Export any track (direct or with your active custom EQ baked in) as **24-bit FLAC** or **24-bit PCM WAV** via `FFmpegKit`.
 - **Light & Dark Studio Appearance:** Switch between **Light Mode**, **Dark Mode**, and **System Default** in Settings.
 
+## Design: Nocturne Editorial
+The Android UI mirrors the web prototype's *Nocturne Editorial* direction.
+- **Palette** (`lib/theme/app_theme.dart`): ink-plum chassis, parchment text, coral controls; a warm parchment light mode.
+- **Typography:** Times New Roman–style serif via **Tinos** and Courier New–style mono via **Cousine** (metric-compatible Google Fonts, since Android ships neither font).
+- **Now Playing:** spinning vinyl artwork (`lib/widgets/vinyl_artwork.dart`), italic serif titles, coral play disc, "Up next" peek card.
+- **Cover art:** embedded artwork extracted by FFprobe; songs without it get a generated orbit cover (`NocturneFallbackArtPainter`).
+- **Shell:** floating labelled navigation dock, editorial Library home with category cards, Discover search header.
+- **Android native:** splash and window colours in `android/app/src/main/res/values{,-night}/` (`colors.xml`, `styles.xml`, `drawable/launch_background.xml`); edge-to-edge system bars from `lib/main.dart`.
+
 ## Running on Android
 1. Ensure Flutter SDK (3.22+ / Dart 3.4+) and Android SDK 35 are installed.
 2. In this folder, run:

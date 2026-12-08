@@ -30,24 +30,44 @@ class CodecTelemetryBadge extends StatelessWidget {
     ];
     final text = parts.join('  ');
 
+    final dot = telemetry.isLossless ? c.losslessGreen : c.textMuted;
     final chip = Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 6 : 10,
-        vertical: compact ? 2 : 4,
+        horizontal: compact ? 7 : 11,
+        vertical: compact ? 3 : 5,
       ),
       decoration: BoxDecoration(
-        color: c.surfaceElevated,
-        borderRadius: BorderRadius.circular(6),
+        color: c.surfaceElevated.withOpacity(0.72),
+        borderRadius: BorderRadius.circular(compact ? 8 : 14),
+        border: Border.all(color: c.border),
       ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTheme.mono(
-          color: c.textSecondary,
-          size: compact ? 10 : 11,
-          weight: FontWeight.w500,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: compact ? 4 : 5,
+            height: compact ? 4 : 5,
+            decoration: BoxDecoration(
+              color: dot,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: dot.withOpacity(0.7), blurRadius: 6)],
+            ),
+          ),
+          SizedBox(width: compact ? 5 : 7),
+          Flexible(
+            child: Text(
+              text.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.mono(
+                color: c.telemetryCyan,
+                size: compact ? 9.5 : 10.5,
+                weight: FontWeight.w400,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+        ],
       ),
     );
 

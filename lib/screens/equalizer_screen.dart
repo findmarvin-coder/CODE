@@ -62,9 +62,7 @@ class EqualizerScreen extends ConsumerWidget {
                       state.eqEnabled ? 'ON' : 'OFF',
                       style: AppTheme.mono(
                         color: state.eqEnabled
-                            ? (Theme.of(context).brightness == Brightness.dark
-                                ? Colors.black
-                                : Colors.white)
+                            ? Theme.of(context).colorScheme.onPrimary
                             : c.textSecondary,
                         size: 11,
                         weight: FontWeight.w700,
