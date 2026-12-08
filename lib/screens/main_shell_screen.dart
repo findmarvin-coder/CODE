@@ -5,7 +5,11 @@ import '../providers/app_providers.dart';
 import '../providers/library_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/artwork_box.dart';
+import '../widgets/editorial_header.dart';
 import '../widgets/mini_player_bar.dart';
+import '../widgets/nocturne_cards.dart';
+import 'collection_tracks_screen.dart';
+import 'discover_screen.dart';
 import 'equalizer_screen.dart';
 import 'settings_screen.dart';
 import 'tabs/album_artist_tab.dart';
@@ -46,7 +50,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final Widget body = switch (_navIndex) {
       0 => const _PowerampLibraryIndex(),
       1 => const EqualizerScreen(embedded: true),
-      2 => const _SearchPage(),
+      2 => const DiscoverScreen(),
       _ => const SettingsScreen(embedded: true),
     };
 
@@ -175,57 +179,53 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Editorial header used by the top-level tabs ("YOUR COLLECTION / Library").
-class EditorialHeader extends StatelessWidget {
-  const EditorialHeader({
-    super.key,
-    required this.eyebrow,
-    required this.title,
-    this.trailing,
-  });
+/// Nocturne Editorial Library home: featured collection, category cards
+/// (Home, Album Artist, Album, Songs, Year, Genre) and a song import card.
+enum _LibraryFilter { all, albums, artists, songs }
 
-  final String eyebrow;
-  final String title;
-  final Widget? trailing;
+class _PowerampLibraryIndex extends ConsumerStatefulWidget {
+  const _PowerampLibraryIndex();
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.studio;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 18, 16, 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(eyebrow.toUpperCase(), style: AppTheme.eyebrow(c.textMuted)),
-                const SizedBox(height: 6),
-                Text(
-                  title,
-                  style: AppTheme.serif(
-                    color: c.textPrimary,
-                    size: 38,
-                    italic: true,
-                    letterSpacing: -1.2,
-                    height: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (trailing != null) trailing!,
-        ],
+  ConsumerState<_PowerampLibraryIndex> createState() =>
+      _PowerampLibraryIndexState();
+}
+
+class _PowerampLibraryIndexState extends ConsumerState<_PowerampLibraryIndex> {
+  _LibraryFilter _filter = _LibraryFilter.all;
+
+  void _openAlbum(BuildContext context, AlbumGroup album) {
+    final meta = [
+      album.albumArtist,
+      if (album.year != null) '${album.year}',
+    ].join(' · ');
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CollectionTracksScreen(
+          title: album.name,
+          subtitle: '$meta · ${album.tracks.length} tracks',
+          tracks: album.tracks,
+          coverPath: album.coverPath,
+          showTrackNumbers: true,
+          albumNameForCover: album.name,
+          albumArtistForCover: album.albumArtist,
+        ),
       ),
     );
   }
-}
 
-/// Nocturne Editorial Library home: featured collection, category cards
-/// (Home, Album Artist, Album, Songs, Year, Genre) and a song import card.
-class _PowerampLibraryIndex extends ConsumerWidget {
-  const _PowerampLibraryIndex();
+  void _openArtist(BuildContext context, AlbumArtistGroup artist) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CollectionTracksScreen(
+          title: artist.name,
+          subtitle: '${artist.albumCount} albums · ${artist.tracks.length} tracks',
+          tracks: artist.tracks,
+          coverPath: artist.coverPath,
+        ),
+      ),
+    );
+  }
 
   void _openCategory(BuildContext context, String title, Widget child) {
     Navigator.of(context).push(
@@ -244,12 +244,14 @@ class _PowerampLibraryIndex extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.studio;
     final lib = ref.watch(libraryProvider);
     final visible = ref.watch(visibleTracksProvider);
-    final artistCount = ref.watch(albumArtistsProvider).length;
-    final albumCount = ref.watch(albumsProvider).length;
+    final artists = ref.watch(albumArtistsProvider);
+    final albums = ref.watch(albumsProvider);
+    final artistCount = artists.length;
+    final albumCount = albums.length;
     final yearCount = ref.watch(yearsProvider).length;
     final genreCount = ref.watch(genresProvider).length;
     final handler = ref.watch(audioHandlerProvider);
@@ -331,66 +333,212 @@ class _PowerampLibraryIndex extends ConsumerWidget {
               ),
             ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
-              child: _FeaturedCollectionCard(
-                coverPaths: visible.take(4).map((t) => t.coverPath).toList(),
-                trackCount: visible.length,
-                albumCount: albumCount,
-                onOpen: () => _openCategory(context, 'Songs', const SongsTab()),
-                onPlay: visible.isEmpty
-                    ? null
-                    : () => handler.playQueue(visible, initialIndex: 0),
-              ),
+            child: _FilterChips(
+              selected: _filter,
+              onSelected: (f) => setState(() => _filter = f),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 12),
-              child: Text(
-                'Browse',
-                style: AppTheme.serif(
-                  color: c.textPrimary,
-                  size: 19,
-                  italic: true,
+          if (_filter == _LibraryFilter.all) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                child: _FeaturedCollectionCard(
+                  coverPaths: visible.take(4).map((t) => t.coverPath).toList(),
+                  trackCount: visible.length,
+                  albumCount: albumCount,
+                  onOpen: () => _openCategory(context, 'Songs', const SongsTab()),
+                  onPlay: visible.isEmpty
+                      ? null
+                      : () => handler.playQueue(visible, initialIndex: 0),
                 ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.42,
+            if (albums.isNotEmpty) ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(22, 24, 10, 6),
+                sliver: SliverToBoxAdapter(
+                  child: SectionTitle(
+                    title: 'Saved albums',
+                    action: 'View all',
+                    onAction: () =>
+                        setState(() => _filter = _LibraryFilter.albums),
+                  ),
+                ),
               ),
-              delegate: SliverChildBuilderDelegate(
-                (context, i) {
-                  final item = categories[i];
-                  return _CategoryCard(
-                    index: i,
-                    icon: item.icon,
-                    title: item.title,
-                    trailing: item.trailing,
-                    onTap: () => _openCategory(context, item.title, item.page),
-                  );
-                },
-                childCount: categories.length,
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-              child: _ImportSongsCard(
-                onTap: () =>
-                    ref.read(libraryProvider.notifier).pickAndImportFiles(),
+              _albumGrid(context, albums.take(4).toList()),
+            ],
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 12),
+                child: Text(
+                  'Browse',
+                  style: AppTheme.serif(
+                    color: c.textPrimary,
+                    size: 19,
+                    italic: true,
+                  ),
+                ),
               ),
             ),
-          ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.42,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, i) {
+                    final item = categories[i];
+                    return MoodCard(
+                      index: i,
+                      icon: item.icon,
+                      title: item.title,
+                      trailing: item.trailing,
+                      onTap: () => _openCategory(context, item.title, item.page),
+                    );
+                  },
+                  childCount: categories.length,
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+                child: _ImportSongsCard(
+                  onTap: () =>
+                      ref.read(libraryProvider.notifier).pickAndImportFiles(),
+                ),
+              ),
+            ),
+          ],
+          if (_filter == _LibraryFilter.albums)
+            albums.isEmpty
+                ? const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _QuietState(label: 'No albums yet'),
+                  )
+                : _albumGrid(context, albums, topPadding: 8),
+          if (_filter == _LibraryFilter.artists)
+            artists.isEmpty
+                ? const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _QuietState(label: 'No artists yet'),
+                  )
+                : SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) {
+                          final a = artists[i];
+                          return ArtistRow(
+                            name: a.name,
+                            detail:
+                                '${a.albumCount} ALBUMS · ${a.tracks.length} TRACKS',
+                            coverPath: a.coverPath,
+                            onTap: () => _openArtist(context, a),
+                          );
+                        },
+                        childCount: artists.length,
+                      ),
+                    ),
+                  ),
+          if (_filter == _LibraryFilter.songs)
+            const SliverFillRemaining(child: SongsTab()),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
         ],
+      ),
+    );
+  }
+
+  Widget _albumGrid(
+    BuildContext context,
+    List<AlbumGroup> albums, {
+    double topPadding = 0,
+  }) {
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(18, topPadding, 18, 0),
+      sliver: SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 18,
+          crossAxisSpacing: 14,
+          childAspectRatio: 0.76,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, i) {
+            final album = albums[i];
+            return AlbumCoverCard(
+              index: i,
+              title: album.name,
+              subtitle: album.albumArtist,
+              coverPath: album.coverPath,
+              onTap: () => _openAlbum(context, album),
+            );
+          },
+          childCount: albums.length,
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({required this.selected, required this.onSelected});
+
+  final _LibraryFilter selected;
+  final ValueChanged<_LibraryFilter> onSelected;
+
+  static const _labels = {
+    _LibraryFilter.all: 'All',
+    _LibraryFilter.albums: 'Albums',
+    _LibraryFilter.artists: 'Artists',
+    _LibraryFilter.songs: 'Songs',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.studio;
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+        children: [
+          for (final f in _LibraryFilter.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(_labels[f]!),
+                selected: f == selected,
+                onSelected: (_) => onSelected(f),
+                labelStyle: AppTheme.serif(
+                  color: f == selected ? c.accent : c.textSecondary,
+                  size: 14,
+                  weight: f == selected ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuietState extends StatelessWidget {
+  const _QuietState({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.studio;
+    return Center(
+      child: Text(
+        label,
+        style: AppTheme.serif(color: c.textMuted, size: 18, italic: true),
       ),
     );
   }
@@ -490,105 +638,9 @@ class _FeaturedCollectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _PlayDisc(onTap: onPlay, size: 44),
+                PlayDisc(onTap: onPlay, size: 44),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({
-    required this.index,
-    required this.icon,
-    required this.title,
-    required this.trailing,
-    required this.onTap,
-  });
-
-  final int index;
-  final IconData icon;
-  final String title;
-  final String trailing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.studio;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colors = Nocturne.moodGradients[index % Nocturne.moodGradients.length];
-    final radius = Nocturne.editorial(24, 4);
-    final fg = isDark ? const Color(0xFFF0D9CA) : c.textPrimary;
-
-    return Material(
-      color: Colors.transparent,
-      borderRadius: radius,
-      clipBehavior: Clip.antiAlias,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: c.border),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? colors
-                : colors.map((col) => col.withOpacity(0.22)).toList(),
-          ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          child: Stack(
-            children: [
-              Positioned(
-                top: -30,
-                right: -22,
-                child: Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: fg.withOpacity(0.16)),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          (index + 1).toString().padLeft(2, '0'),
-                          style: AppTheme.mono(
-                            color: fg.withOpacity(0.55),
-                            size: 9.5,
-                          ),
-                        ),
-                        const Spacer(),
-                        Icon(icon, size: 19, color: fg.withOpacity(0.85)),
-                      ],
-                    ),
-                    const Spacer(),
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.serif(color: fg, size: 17, italic: true),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      trailing,
-                      style: AppTheme.mono(color: fg.withOpacity(0.6), size: 10),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -658,55 +710,6 @@ class _ImportSongsCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Coral gradient play disc shared by Library cards.
-class _PlayDisc extends StatelessWidget {
-  const _PlayDisc({required this.onTap, this.size = 44});
-
-  final VoidCallback? onTap;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: onTap == null ? 0.4 : 1,
-      child: Material(
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: Ink(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(gradient: Nocturne.playGradient),
-          child: InkWell(
-            onTap: onTap,
-            child: Icon(
-              Icons.play_arrow_rounded,
-              color: Nocturne.onCoral,
-              size: size * 0.55,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchPage extends StatelessWidget {
-  const _SearchPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          EditorialHeader(eyebrow: 'Find your frequency', title: 'Discover'),
-          Expanded(child: SongsTab()),
-        ],
       ),
     );
   }
